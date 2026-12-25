@@ -1,0 +1,24 @@
+======================================================================
+CHALLENGE 2 - SMALL PUBLIC EXPONENT (e = 3, no padding)
+======================================================================
+Vulnerable setup : three recipients, each with e = 3 and a 2048-bit modulus, no padding
+
+--- Case A: one short message (m^3 < n) ---
+Attacker knows   : n, e = 3, c
+Observation      : m has 183 bits -> m^3 has at most 549 bits < 2048 bits of n, so c = m^3 with no reduction
+Recovered        : b'Meet at pier 9 at 02:00'
+Attack succeeded : True
+
+--- Case B: long message (m^3 > n) sent to all three recipients ---
+Attacker knows   : n1, n2, n3, e = 3, c1, c2, c3
+Observation      : m has 1095 bits -> m^3 has about 3285 bits > 2048, so a single cube root fails:
+                   cube_root_attack(c1) = None
+Step 1           : CRT -> x = m^3 mod (n1*n2*n3), and since m^3 < n1*n2*n3, x = m^3
+Step 2           : integer cube root of x -> b'CASE FILE 2291: the three shell companies are Alpha Ltd, Beta GmbH and Gamma SA. Invoices and bank transfers are attached to this report.'
+Attack succeeded : True
+
+Mitigation check : the same three recipients, messages encrypted with OAEP
+Cube root attack : failed
+Hastad attack    : failed
+Why              : OAEP turns m into a random integer about as large as n (so m^3 wraps around
+                   n many times) and gives each recipient a different integer. Use e = 65537 too.

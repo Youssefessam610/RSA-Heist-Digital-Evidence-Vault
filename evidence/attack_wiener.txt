@@ -1,0 +1,18 @@
+======================================================================
+CHALLENGE 3 - WIENER'S ATTACK (small private exponent)
+======================================================================
+Vulnerable setup : n has 2048 bits but d has only 508 bits (n^(1/4) has about 512 bits)
+Attacker knows   : n and e only
+Intercepted      : one OAEP ciphertext (256 bytes) - padding does not help here
+Step 1           : compute the convergents k/d of the continued fraction of e/n
+Step 2           : for each, phi = (e*d - 1)/k and solve x^2 - (n - phi + 1)x + n = 0
+Recovered d      : 508 bits, equal to the real d: True
+Recovered p, q   : p*q == n: True
+Decrypted        : b'Source identity: codename NIGHTJAR'
+Attack succeeded : True
+
+Mitigation check : normal key generated with e = 65537
+Safe key d       : 2048 bits (about the size of n)
+Attack succeeded : False
+Why              : with a large d, k/d is no longer close enough to e/n to appear as a
+                   convergent, so the continued fraction reveals nothing.

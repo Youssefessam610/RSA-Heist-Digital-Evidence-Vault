@@ -1,0 +1,17 @@
+======================================================================
+CHALLENGE 1 - COMMON MODULUS ATTACK
+======================================================================
+Vulnerable setup : users A and B share n (2048 bits); e1 = 65537, e2 = 3
+Attacker knows   : n, e1, e2, c1, c2
+Condition        : gcd(e1, e2) = 1
+Step 1           : extended Euclid -> a = -1, b = 21846   (-1*65537 + 21846*3 = 1)
+Step 2           : m = c1^a * c2^b mod n   (negative exponent -> modular inverse)
+Recovered        : b'Evidence #7: server logs from the night of the breach'
+Attack succeeded : True
+
+Mitigation check : same shared modulus, but messages encrypted with OAEP
+Attack output    : 6beb9f0b86538a390822d6ba54d8e349...  (random-looking bytes)
+Attack succeeded : False
+Why              : OAEP encodes the message with a fresh random seed each time, so A and B
+                   receive encryptions of two different integers and the exponents no
+                   longer combine into m. Real fix: one modulus per user.

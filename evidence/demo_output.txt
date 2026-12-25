@@ -1,0 +1,124 @@
+
+######################################################################
+# 1. Small worked example (p = 61, q = 53, e = 17)
+######################################################################
+n = 3233, phi(n) = 3120, d = e^-1 mod phi(n) = 2753
+encrypt m = 65 -> c = 65^17 mod 3233 = 2790
+decrypt c = 2790 -> m = 2790^2753 mod 3233 = 65
+
+######################################################################
+# 2. Key generation (2048-bit)
+######################################################################
+Generated two key pairs in 0.89 s
+Journalist (signs)       n: 2048 bits | p: 1024 bits | q: 1024 bits | e = 65537 | d: 2048 bits | e*d mod phi = 1
+Investigator (decrypts)  n: 2048 bits | p: 1024 bits | q: 1024 bits | e = 65537 | d: 2047 bits | e*d mod phi = 1
+
+######################################################################
+# 3. Encryption and decryption
+######################################################################
+Without padding (textbook RSA) the same message always gives the same ciphertext:
+  c1 = a89a811775cdb605ca3707689ad21013b09096827c070cc60fba62a53be45c1...
+  c2 = a89a811775cdb605ca3707689ad21013b09096827c070cc60fba62a53be45c1...
+With OAEP padding the ciphertext changes every time:
+  c1 = 02c6ebd6758e01e32eceaa392d4357b9aefd00f508b93090a94b0a1f2bf33399...
+  c2 = b042f81f9ee0c0c3e06f0e6a85284ea2c24a5234b0fc529f2a3a02cfb8d8220a...
+Decrypted with the investigator's private key: b'Evidence: transfer log 2026-03-14, account 4471 -> offshore'
+Decrypt with the wrong private key: rejected (DecryptionError)
+Decrypt a ciphertext with one bit flipped: rejected (DecryptionError)
+
+######################################################################
+# 4. CRT decryption compared with ordinary decryption
+######################################################################
+Ordinary decryption: 31.69 ms   CRT decryption: 9.69 ms (average of 50 runs)
+Speed-up: 3.27x   Same plaintext: True
+
+######################################################################
+# 5. Digital signature
+######################################################################
+Signature: 7a6c9a927b2a4f2e042d195d9cbc3d14ea874633ed6e4d07ecd1de0e09b33555...
+Verify original message and signature   : True
+Verify modified message                 : False
+Verify modified signature               : False
+Verify with someone else's public key   : False
+
+######################################################################
+# 6. Sealed evidence package (encrypt + sign, then verify + decrypt)
+######################################################################
+Sealed 2019 bytes into 11 OAEP blocks, signed with PSS
+Opened 'evidence_2291.bin': recovered data identical to original: True
+One bit flipped in a ciphertext block        : rejected (SignatureError)
+Two ciphertext blocks swapped                : rejected (SignatureError)
+File name changed                            : rejected (SignatureError)
+One bit flipped in the signature             : rejected (SignatureError)
+Verified against an impostor's public key    : rejected (SignatureError)
+Opened by a different recipient              : rejected (VaultError)
+
+######################################################################
+# 7. RSA Heist attack challenges
+######################################################################
+======================================================================
+CHALLENGE 1 - COMMON MODULUS ATTACK
+======================================================================
+Vulnerable setup : users A and B share n (2048 bits); e1 = 65537, e2 = 3
+Attacker knows   : n, e1, e2, c1, c2
+Condition        : gcd(e1, e2) = 1
+Step 1           : extended Euclid -> a = -1, b = 21846   (-1*65537 + 21846*3 = 1)
+Step 2           : m = c1^a * c2^b mod n   (negative exponent -> modular inverse)
+Recovered        : b'Evidence #7: server logs from the night of the breach'
+Attack succeeded : True
+
+Mitigation check : same shared modulus, but messages encrypted with OAEP
+Attack output    : 079457db159b0ceba41f48f885459808...  (random-looking bytes)
+Attack succeeded : False
+Why              : OAEP encodes the message with a fresh random seed each time, so A and B
+                   receive encryptions of two different integers and the exponents no
+                   longer combine into m. Real fix: one modulus per user.
+======================================================================
+CHALLENGE 2 - SMALL PUBLIC EXPONENT (e = 3, no padding)
+======================================================================
+Vulnerable setup : three recipients, each with e = 3 and a 2048-bit modulus, no padding
+
+--- Case A: one short message (m^3 < n) ---
+Attacker knows   : n, e = 3, c
+Observation      : m has 183 bits -> m^3 has at most 549 bits < 2048 bits of n, so c = m^3 with no reduction
+Recovered        : b'Meet at pier 9 at 02:00'
+Attack succeeded : True
+
+--- Case B: long message (m^3 > n) sent to all three recipients ---
+Attacker knows   : n1, n2, n3, e = 3, c1, c2, c3
+Observation      : m has 1095 bits -> m^3 has about 3285 bits > 2048, so a single cube root fails:
+                   cube_root_attack(c1) = None
+Step 1           : CRT -> x = m^3 mod (n1*n2*n3), and since m^3 < n1*n2*n3, x = m^3
+Step 2           : integer cube root of x -> b'CASE FILE 2291: the three shell companies are Alpha Ltd, Beta GmbH and Gamma SA. Invoices and bank transfers are attached to this report.'
+Attack succeeded : True
+
+Mitigation check : the same three recipients, messages encrypted with OAEP
+Cube root attack : failed
+Hastad attack    : failed
+Why              : OAEP turns m into a random integer about as large as n (so m^3 wraps around
+                   n many times) and gives each recipient a different integer. Use e = 65537 too.
+======================================================================
+CHALLENGE 3 - WIENER'S ATTACK (small private exponent)
+======================================================================
+Vulnerable setup : n has 2048 bits but d has only 508 bits (n^(1/4) has about 512 bits)
+Attacker knows   : n and e only
+Intercepted      : one OAEP ciphertext (256 bytes) - padding does not help here
+Step 1           : compute the convergents k/d of the continued fraction of e/n
+Step 2           : for each, phi = (e*d - 1)/k and solve x^2 - (n - phi + 1)x + n = 0
+Recovered d      : 508 bits, equal to the real d: True
+Recovered p, q   : p*q == n: True
+Decrypted        : b'Source identity: codename NIGHTJAR'
+Attack succeeded : True
+
+Mitigation check : normal key generated with e = 65537
+Safe key d       : 2046 bits (about the size of n)
+Attack succeeded : False
+Why              : with a large d, k/d is no longer close enough to e/n to appear as a
+                   convergent, so the continued fraction reveals nothing.
+
+######################################################################
+# Summary
+######################################################################
+Common modulus        : attack demonstrated on the weak key, mitigation verified -> OK
+Small public exponent : attack demonstrated on the weak key, mitigation verified -> OK
+Wiener                : attack demonstrated on the weak key, mitigation verified -> OK

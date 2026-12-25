@@ -1,0 +1,53 @@
+test_fails_with_oaep (tests.test_attacks.TestCommonModulus.test_fails_with_oaep) ... ok
+test_recovers_message (tests.test_attacks.TestCommonModulus.test_recovers_message) ... ok
+test_requires_coprime_exponents (tests.test_attacks.TestCommonModulus.test_requires_coprime_exponents) ... ok
+test_all_demos_report_success (tests.test_attacks.TestDemos.test_all_demos_report_success) ... ok
+test_cube_root_fails_when_m_cubed_above_n (tests.test_attacks.TestSmallExponent.test_cube_root_fails_when_m_cubed_above_n) ... ok
+test_cube_root_when_m_cubed_below_n (tests.test_attacks.TestSmallExponent.test_cube_root_when_m_cubed_below_n) ... ok
+test_fails_with_oaep (tests.test_attacks.TestSmallExponent.test_fails_with_oaep) ... ok
+test_hastad_broadcast (tests.test_attacks.TestSmallExponent.test_hastad_broadcast) ... ok
+test_breaks_small_d (tests.test_attacks.TestWiener.test_breaks_small_d) ... ok
+test_fails_on_normal_keys (tests.test_attacks.TestWiener.test_fails_on_normal_keys) ... ok
+test_continued_fraction_and_convergents (tests.test_math_utils.TestMathUtils.test_continued_fraction_and_convergents) ... ok
+test_crt (tests.test_math_utils.TestMathUtils.test_crt) ... ok
+test_extended_gcd_bezout_identity (tests.test_math_utils.TestMathUtils.test_extended_gcd_bezout_identity) ... ok
+test_gcd_matches_math_gcd (tests.test_math_utils.TestMathUtils.test_gcd_matches_math_gcd) ... ok
+test_generate_prime_size (tests.test_math_utils.TestMathUtils.test_generate_prime_size) ... ok
+test_integer_root (tests.test_math_utils.TestMathUtils.test_integer_root) ... ok
+test_mod_inverse (tests.test_math_utils.TestMathUtils.test_mod_inverse) ... ok
+test_mod_pow_matches_builtin_pow (tests.test_math_utils.TestMathUtils.test_mod_pow_matches_builtin_pow) ... ok
+test_primality (tests.test_math_utils.TestMathUtils.test_primality) ... ok
+test_compatible_with_independent_library (tests.test_rsa.TestRSA.test_compatible_with_independent_library)
+Our OAEP and PSS must interoperate with the `cryptography` package, if installed. ... ok
+test_generated_key_is_valid (tests.test_rsa.TestRSA.test_generated_key_is_valid) ... ok
+test_invalid_e_rejected (tests.test_rsa.TestRSA.test_invalid_e_rejected) ... ok
+test_oaep_is_randomized (tests.test_rsa.TestRSA.test_oaep_is_randomized) ... ok
+test_oaep_message_too_long (tests.test_rsa.TestRSA.test_oaep_message_too_long) ... ok
+test_oaep_rejects_modified_ciphertext (tests.test_rsa.TestRSA.test_oaep_rejects_modified_ciphertext) ... ok
+test_oaep_rejects_wrong_key_wrong_label_and_bad_length (tests.test_rsa.TestRSA.test_oaep_rejects_wrong_key_wrong_label_and_bad_length) ... ok
+test_oaep_round_trip (tests.test_rsa.TestRSA.test_oaep_round_trip) ... ok
+test_signature_rejects_modified_message_signature_and_wrong_signer (tests.test_rsa.TestRSA.test_signature_rejects_modified_message_signature_and_wrong_signer) ... ok
+test_signature_valid (tests.test_rsa.TestRSA.test_signature_valid) ... ok
+test_small_known_example (tests.test_rsa.TestRSA.test_small_known_example) ... ok
+test_textbook_round_trip_and_crt_equals_standard (tests.test_rsa.TestRSA.test_textbook_round_trip_and_crt_equals_standard) ... ok
+test_textbook_rsa_is_deterministic (tests.test_rsa.TestRSA.test_textbook_rsa_is_deterministic) ... ok
+test_block_position_is_bound_by_oaep_label (tests.test_vault.TestEvidenceVault.test_block_position_is_bound_by_oaep_label)
+Even without the signature, a block decrypted at the wrong position fails. ... ok
+test_crt_and_standard_decryption_agree (tests.test_vault.TestEvidenceVault.test_crt_and_standard_decryption_agree) ... ok
+test_forged_package_signed_by_impostor_rejected (tests.test_vault.TestEvidenceVault.test_forged_package_signed_by_impostor_rejected) ... ok
+test_modified_ciphertext_block_rejected (tests.test_vault.TestEvidenceVault.test_modified_ciphertext_block_rejected) ... ok
+test_modified_metadata_rejected (tests.test_vault.TestEvidenceVault.test_modified_metadata_rejected) ... ok
+test_modified_or_missing_signature_rejected (tests.test_vault.TestEvidenceVault.test_modified_or_missing_signature_rejected) ... ok
+test_package_does_not_contain_plaintext (tests.test_vault.TestEvidenceVault.test_package_does_not_contain_plaintext) ... ok
+test_round_trip_various_sizes (tests.test_vault.TestEvidenceVault.test_round_trip_various_sizes) ... ok
+test_same_evidence_sealed_twice_gives_different_ciphertext (tests.test_vault.TestEvidenceVault.test_same_evidence_sealed_twice_gives_different_ciphertext) ... ok
+test_swapped_or_removed_blocks_rejected (tests.test_vault.TestEvidenceVault.test_swapped_or_removed_blocks_rejected) ... ok
+test_text_round_trip (tests.test_vault.TestEvidenceVault.test_text_round_trip) ... ok
+test_unknown_format_rejected (tests.test_vault.TestEvidenceVault.test_unknown_format_rejected) ... ok
+test_wrong_recipient_rejected (tests.test_vault.TestEvidenceVault.test_wrong_recipient_rejected) ... ok
+test_wrong_sender_key_rejected (tests.test_vault.TestEvidenceVault.test_wrong_sender_key_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 46 tests in 17.340s
+
+OK

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Evidence Vault</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --lab: #e6eaee;        /* forensic lab background */
+    --sheet: #f7f9fa;      /* paper of each record */
+    --ink: #16233a;        /* main text, header */
+    --ink-soft: #55627a;   /* secondary text */
+    --rule: #c9d1da;       /* borders */
+    --manila: #d8c59a;     /* the evidence envelope */
+    --manila-deep: #b9a36f;
+    --seal: #176b5b;       /* verified */
+    --seal-bg: #dcefe9;
+    --breach: #b3261e;     /* tampered / rejected */
+    --breach-bg: #f6e0de;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
+    --serif: "Palatino Linotype", Palatino, "Book Antiqua", "Iowan Old Style", Georgia, serif;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--lab); color: var(--ink); font: 15px/1.6 var(--sans); }
+
+  /* ---------- header ---------- */
+  .masthead { background: var(--ink); color: #eef2f6; }
+  .masthead-inner { max-width: 980px; margin: 0 auto; padding: 34px 24px 30px;
+                    display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; }
+  .masthead h1 { font: 600 34px/1.1 var(--serif); margin: 0; letter-spacing: .2px; }
+  .masthead p { margin: 8px 0 0; color: #a9b6c9; max-width: 52ch; }
+  .case-no { font: 13px var(--mono); color: #a9b6c9; border: 1px solid #3a4a66; border-radius: 4px; padding: 6px 10px; }
+
+  main { max-width: 980px; margin: 0 auto; padding: 28px 24px 64px; }
+
+  /* ---------- steps ---------- */
+  .stage { display: grid; grid-template-columns: 56px 1fr; gap: 0 18px; margin-bottom: 26px; }
+  .stage-mark { position: relative; }
+  .stage-mark span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+                     border: 2px solid var(--ink); background: var(--sheet); font: 600 18px var(--serif); }
+  .stage:not(:last-child) .stage-mark::after { content: ""; position: absolute; left: 19px; top: 46px; bottom: -26px;
+                     border-left: 2px dotted #9aa6b6; }
+  .stage-body h2 { font: 600 22px/1.25 var(--serif); margin: 6px 0 4px; }
+  .lead { color: var(--ink-soft); margin: 0 0 16px; max-width: 70ch; }
+  .sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 18px 20px; }
+
+  /* ---------- controls ---------- */
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button { font: 600 14px var(--sans); cursor: pointer; border-radius: 5px; padding: 9px 16px;
+           border: 1px solid var(--ink); background: var(--ink); color: #fff; }
+  button:hover { background: #243555; }
+  button.quiet { background: transparent; color: var(--ink); border-color: #9aa6b6; }
+  button.quiet:hover { background: #dfe5eb; }
+  button.attack { background: transparent; color: var(--breach); border-color: #d9a29d; }
+  button.attack:hover { background: var(--breach-bg); }
+  button:disabled { opacity: .5; cursor: progress; }
+  button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible, a:focus-visible {
+    outline: 3px solid #5b8bd9; outline-offset: 2px; }
+  select, textarea { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--rule);
+                     border-radius: 5px; padding: 8px 10px; }
+  textarea { width: 100%; min-height: 120px; resize: vertical; font-family: var(--mono); font-size: 13.5px; }
+  .field { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 14px; }
+  .note { font-size: 13.5px; color: var(--ink-soft); }
+
+  /* ---------- parties ---------- */
+  .parties { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: stretch; margin-top: 18px; }
+  .party { border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; background: #fff; }
+  .party h3 { margin: 0; font: 600 17px var(--serif); }
+  .party .role { margin: 0 0 10px; font-size: 13px; color: var(--ink-soft); }
+  .flow-arrow { align-self: center; color: #8592a5; font-size: 22px; }
+  .facts { display: grid; grid-template-columns: 118px 1fr; gap: 5px 12px; font-size: 13.5px; margin: 0; }
+  .facts dt { color: var(--ink-soft); }
+  .facts dd { margin: 0; min-width: 0; }
+  code { font: 12.5px var(--mono); background: #eaeef2; padding: 1px 6px; border-radius: 3px; word-break: break-all; }
+  #benchmark { margin-top: 14px; }
+  #benchmark:empty { display: none; }
+  .bench { border-left: 3px solid var(--ink); padding: 4px 0 4px 12px; font-size: 14px; }
+
+  /* ---------- evidence input ---------- */
+  .tabs { display: inline-flex; gap: 4px; padding: 4px; background: #dde3e9; border-radius: 6px; margin-bottom: 14px; }
+  .tabs button { background: transparent; color: var(--ink); border: 0; font-weight: 500; padding: 7px 14px; }
+  .tabs button[aria-pressed="true"] { background: #fff; font-weight: 600; box-shadow: 0 1px 2px rgba(22,35,58,.18); }
+  .dropzone { border: 2px dashed #9aa6b6; border-radius: 6px; padding: 26px; text-align: center; background: #fff; }
+  .dropzone input { margin-bottom: 8px; }
+
+  /* ---------- the envelope (the memorable element) ---------- */
+  .envelope { position: relative; background: var(--manila); border-radius: 4px; padding: 26px 26px 22px;
+              box-shadow: inset 0 0 0 1px var(--manila-deep); overflow: hidden; }
+  .envelope::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px;
+                      background: repeating-linear-gradient(90deg, var(--manila-deep) 0 10px, transparent 10px 20px);
+                      opacity: .45; }
+  .envelope-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-top: 4px; }
+  .envelope-head h3 { margin: 0; font: 600 20px var(--serif); }
+  .envelope-head p { margin: 2px 0 0; font-size: 13.5px; color: #4b4128; }
+  .stamp { flex: none; transform: rotate(-7deg); border: 3px double currentColor; border-radius: 6px;
+           padding: 4px 14px; font: 700 20px var(--serif); letter-spacing: 1px; color: var(--seal);
+           background: rgba(255,255,255,.35); transition: color .25s, transform .25s; }
+  .stamp.broken { color: var(--breach); transform: rotate(6deg) scale(1.05); }
+  .stamp small { display: block; font: 500 11px var(--sans); letter-spacing: 0; text-align: center; }
+  .envelope .facts { margin: 18px 0; background: rgba(255,255,255,.55); border-radius: 4px; padding: 12px 14px; }
+  .envelope .facts dt { color: #5c5032; }
+  .envelope code { background: rgba(255,255,255,.7); }
+  .envelope .controls + .controls { margin-top: 10px; }
+  .envelope button.quiet { border-color: #8f7d4f; }
+  .envelope button.quiet:hover { background: rgba(255,255,255,.4); }
+  .envelope button.attack { background: rgba(255,255,255,.5); }
+
+  /* ---------- verdict ---------- */
+  .verdict { border-radius: 6px; padding: 14px 16px; margin-top: 16px; border: 1px solid; }
+  .verdict.pass { background: var(--seal-bg); border-color: #a8d2c6; color: #10493e; }
+  .verdict.fail { background: var(--breach-bg); border-color: #e2aaa5; color: #7d1a15; }
+  .verdict h4 { margin: 0 0 6px; font: 600 17px var(--serif); }
+  .verdict ul { list-style: none; margin: 0; padding: 0; }
+  .verdict li { padding-left: 24px; position: relative; margin: 4px 0; }
+  .verdict li::before { position: absolute; left: 0; font-weight: 700; }
+  .verdict li.yes::before { content: "\2713"; color: var(--seal); }
+  .verdict li.no::before { content: "\2717"; color: var(--breach); }
+  pre.plaintext { background: var(--ink); color: #e8edf3; border-radius: 6px; padding: 12px 14px; margin: 12px 0 0;
+                  white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; font: 13px/1.55 var(--mono); }
+  .verdict a { color: inherit; font-weight: 600; }
+
+  [hidden] { display: none !important; }
+  @media (max-width: 760px) {
+    .parties { grid-template-columns: 1fr; }
+    .flow-arrow { transform: rotate(90deg); justify-self: center; }
+    .stage { grid-template-columns: 1fr; }
+    .stage-mark::after { display: none; }
+    .facts { grid-template-columns: 100px 1fr; }
+    .masthead h1 { font-size: 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .stamp { transition: none; } }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div>
+      <h1>Digital Evidence Vault</h1>
+      <p>A journalist seals evidence for an investigator. RSA-OAEP keeps it secret, RSA-PSS proves who sent it, and CRT makes opening it faster.</p>
+    </div>
+    <div class="case-no">SC 311, The RSA Heist</div>
+  </div>
+</header>
+
+<main>
+  <!-- 1. Keys -->
+  <section class="stage">
+    <div class="stage-mark"><span>1</span></div>
+    <div class="stage-body">
+      <h2>Issue the keys</h2>
+      <p class="lead">Each side gets its own RSA key pair. The journalist signs with theirs; only the investigator's private key can decrypt.</p>
+      <div class="sheet">
+        <div class="controls">
+          <label class="field">Key size
+            <select id="bitsPicker"><option>1024</option><option selected>2048</option><option>3072</option></select>
+          </label>
+          <button id="keygenBtn" type="button">Generate new key pairs</button>
+          <button id="benchBtn" class="quiet" type="button">Compare CRT with ordinary decryption</button>
+          <span class="note" id="keyNote" role="status"></span>
+        </div>
+        <div class="parties">
+          <article class="party">
+            <h3>Journalist</h3>
+            <p class="role">Sender, signs the package</p>
+            <dl class="facts" id="senderFacts"></dl>
+          </article>
+          <div class="flow-arrow" aria-hidden="true">&#10230;</div>
+          <article class="party">
+            <h3>Investigator</h3>
+            <p class="role">Recipient, decrypts the package</p>
+            <dl class="facts" id="receiverFacts"></dl>
+          </article>
+        </div>
+        <div id="benchmark" role="status"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Evidence -->
+  <section class="stage">
+    <div class="stage-mark"><span>2</span></div>
+    <div class="stage-body">
+      <h2>Hand over the evidence</h2>
+      <p class="lead">Type a message or attach a file up to 200 KB. It is encrypted for the investigator and signed by the journalist.</p>
+      <div class="sheet">
+        <div class="tabs" role="group" aria-label="Evidence type">
+          <button type="button" id="tabText" aria-pressed="true">Message</button>
+          <button type="button" id="tabFile" aria-pressed="false">File</button>
+        </div>
+        <div id="textPane">
+          <textarea id="messageBox" aria-label="Evidence message">Evidence #12: the shipment manifests were altered on 14 March 2026.</textarea>
+        </div>
+        <div id="filePane" hidden>
+          <div class="dropzone">
+            <input type="file" id="filePicker" aria-label="Evidence file">
+            <div class="note" id="fileNote">No file chosen yet.</div>
+          </div>
+        </div>
+        <div class="controls" style="margin-top:14px">
+          <button id="sealBtn" type="button">Encrypt and sign</button>
+          <span class="note" id="sealNote" role="status"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Package -->
+  <section class="stage" id="envelopeStage" hidden>
+    <div class="stage-mark"><span>3</span></div>
+    <div class="stage-body">
+      <h2>The sealed package in transit</h2>
+      <p class="lead">This is everything an eavesdropper could see on the network. Play the attacker: change one bit and see if the vault notices.</p>
+      <div class="envelope">
+        <div class="envelope-head">
+          <div>
+            <h3 id="envelopeTitle">Evidence envelope</h3>
+            <p>Encrypted for the investigator, signed by the journalist</p>
+          </div>
+          <div class="stamp" id="sealStamp">SEALED<small id="stampDetail">original</small></div>
+        </div>
+        <dl class="facts" id="envelopeFacts"></dl>
+        <div class="controls">
+          <button class="attack" type="button" data-attack="ciphertext">Flip one bit of the ciphertext</button>
+          <button class="attack" type="button" data-attack="signature">Flip one bit of the signature</button>
+          <button class="attack" type="button" data-attack="filename">Rename the file</button>
+        </div>
+        <div class="controls">
+          <button class="quiet" type="button" id="restoreBtn">Restore the original</button>
+          <button class="quiet" type="button" id="exportBtn">Download package (.json)</button>
+          <span class="note" id="attackNote" role="status"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Open -->
+  <section class="stage" id="openStage" hidden>
+    <div class="stage-mark"><span>4</span></div>
+    <div class="stage-body">
+      <h2>Open the package</h2>
+      <p class="lead">The investigator checks the journalist's signature first. Only a valid package is decrypted.</p>
+      <div class="sheet">
+        <div class="controls">
+          <label class="field"><input type="checkbox" id="crtToggle" checked> Use CRT decryption</label>
+          <button id="openBtn" type="button">Verify and decrypt</button>
+          <span class="note" id="openNote" role="status"></span>
+        </div>
+        <div id="verdictBox"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const byId = (elementId) => document.getElementById(elementId);
+const MAX_UPLOAD = 200 * 1024;
+
+const vaultState = {
+  evidenceKind: "text",
+  pristinePackage: null,
+  livePackage: null,
+  sourceDigest: null,
+  sourceIsText: false,
+};
+
+async function callServer(endpoint, payload) {
+  const request = payload === undefined ? {} :
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) };
+  const reply = await fetch(endpoint, request);
+  const parsed = await reply.json();
+  if (!reply.ok) throw new Error(parsed.error || reply.statusText);
+  return parsed;
+}
+
+function encodeB64(arrayBuf) {
+  const octets = new Uint8Array(arrayBuf);
+  let chars = "";
+  for (let pos = 0; pos < octets.length; pos += 0x8000) {
+    chars += String.fromCharCode.apply(null, octets.subarray(pos, pos + 0x8000));
+  }
+  return btoa(chars);
+}
+function decodeB64(b64String) {
+  const chars = atob(b64String);
+  const octets = new Uint8Array(chars.length);
+  for (let pos = 0; pos < chars.length; pos++) octets[pos] = chars.charCodeAt(pos);
+  return octets;
+}
+async function digestHex(arrayBuf) {
+  const hashBuf = await crypto.subtle.digest("SHA-256", arrayBuf);
+  return [...new Uint8Array(hashBuf)].map((octet) => octet.toString(16).padStart(2, "0")).join("");
+}
+const toHexPreview = (octets) =>
+  [...octets.slice(0, 32)].map((octet) => octet.toString(16).padStart(2, "0")).join("");
+function safeText(raw) {
+  return String(raw).replace(/[&<>"']/g, (ch) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+function setBusy(buttonId, isBusy) { byId(buttonId).disabled = isBusy; }
+
+/* ---------- keys ---------- */
+function fillKeyFacts(targetEl, keyInfo) {
+  targetEl.innerHTML = `
+    <dt>Modulus n</dt><dd><code>${keyInfo.bits} bits</code> <code>${keyInfo.n_hex}</code></dd>
+    <dt>Primes p, q</dt><dd><code>${keyInfo.p_bits}</code> and <code>${keyInfo.q_bits}</code> bits</dd>
+    <dt>Public e</dt><dd><code>${keyInfo.e}</code></dd>
+    <dt>Private d</dt><dd><code>${keyInfo.d_bits} bits</code></dd>
+    <dt>Fingerprint</dt><dd><code>${keyInfo.fingerprint}</code></dd>`;
+}
+function showKeyPairs(keyReply, caption) {
+  fillKeyFacts(byId("senderFacts"), keyReply.journalist);
+  fillKeyFacts(byId("receiverFacts"), keyReply.investigator);
+  byId("keyNote").textContent = `${caption} in ${keyReply.keygen_seconds.toFixed(2)} s`;
+}
+
+async function issueKeys() {
+  setBusy("keygenBtn", true);
+  byId("keyNote").textContent = "Searching for primes...";
+  try {
+    const keyReply = await callServer("/api/keygen", { bits: Number(byId("bitsPicker").value) });
+    showKeyPairs(keyReply, "New key pairs generated");
+    clearPackage();
+    byId("benchmark").innerHTML = "";
+  } catch (err) { byId("keyNote").textContent = err.message; }
+  setBusy("keygenBtn", false);
+}
+
+async function runBenchmark() {
+  setBusy("benchBtn", true);
+  byId("benchmark").innerHTML = `<div class="bench">Timing both methods...</div>`;
+  try {
+    const timing = await callServer("/api/compare", {});
+    byId("benchmark").innerHTML = `<div class="bench">
+      ${timing.bits}-bit key, average of ${timing.runs} runs:
+      ordinary <b>${timing.standard_ms.toFixed(2)} ms</b>,
+      CRT <b>${timing.crt_ms.toFixed(2)} ms</b>.
+      CRT is <b>${timing.speedup.toFixed(2)}&times; faster</b> and gives
+      ${timing.same_result ? "the same plaintext" : "a <b>different</b> plaintext"}.</div>`;
+  } catch (err) { byId("benchmark").innerHTML = `<div class="bench">${safeText(err.message)}</div>`; }
+  setBusy("benchBtn", false);
+}
+
+/* ---------- evidence ---------- */
+function switchEvidenceKind(kind) {
+  vaultState.evidenceKind = kind;
+  byId("textPane").hidden = kind !== "text";
+  byId("filePane").hidden = kind !== "file";
+  byId("tabText").setAttribute("aria-pressed", String(kind === "text"));
+  byId("tabFile").setAttribute("aria-pressed", String(kind === "file"));
+}
+
+function clearPackage() {
+  vaultState.pristinePackage = vaultState.livePackage = null;
+  byId("envelopeStage").hidden = true;
+  byId("openStage").hidden = true;
+  byId("verdictBox").innerHTML = "";
+}
+
+async function sealEvidence() {
+  let payloadBuf, chosenName;
+  if (vaultState.evidenceKind === "text") {
+    payloadBuf = new TextEncoder().encode(byId("messageBox").value).buffer;
+    chosenName = "message.txt";
+    vaultState.sourceIsText = true;
+  } else {
+    const pickedFile = byId("filePicker").files[0];
+    if (!pickedFile) { byId("sealNote").textContent = "Choose a file first."; return; }
+    if (pickedFile.size > MAX_UPLOAD) { byId("sealNote").textContent = "That file is over the 200 KB demo limit."; return; }
+    payloadBuf = await pickedFile.arrayBuffer();
+    chosenName = pickedFile.name;
+    vaultState.sourceIsText = false;
+  }
+  setBusy("sealBtn", true);
+  byId("sealNote").textContent = "Encrypting and signing...";
+  try {
+    vaultState.sourceDigest = await digestHex(payloadBuf);
+    const sealReply = await callServer("/api/encrypt", { filename: chosenName, data_b64: encodeB64(payloadBuf) });
+    vaultState.pristinePackage = vaultState.livePackage = sealReply.package;
+    const headBlock = decodeB64(sealReply.package.blocks[0]);
+    const sigBytes = decodeB64(sealReply.package.signature);
+    byId("envelopeTitle").textContent = chosenName;
+    byId("envelopeFacts").innerHTML = `
+      <dt>Contents</dt><dd><code>${safeText(chosenName)}</code>, ${sealReply.plain_bytes.toLocaleString()} bytes</dd>
+      <dt>Encryption</dt><dd>RSA-OAEP, investigator's public key, <b>${sealReply.blocks}</b> block(s)</dd>
+      <dt>First block</dt><dd><code>${toHexPreview(headBlock)}...</code></dd>
+      <dt>Signature</dt><dd>RSA-PSS, journalist's private key <code>${toHexPreview(sigBytes)}...</code></dd>
+      <dt>Package size</dt><dd>${sealReply.package_bytes.toLocaleString()} bytes</dd>
+      <dt>Sealed in</dt><dd>${(sealReply.seconds * 1000).toFixed(0)} ms</dd>`;
+    markStamp(true);
+    byId("attackNote").textContent = "";
+    byId("envelopeStage").hidden = false;
+    byId("openStage").hidden = false;
+    byId("verdictBox").innerHTML = "";
+    byId("sealNote").textContent = "Sealed.";
+  } catch (err) { byId("sealNote").textContent = err.message; }
+  setBusy("sealBtn", false);
+}
+
+/* ---------- package ---------- */
+const ATTACK_NAMES = { ciphertext: "ciphertext changed", signature: "signature changed", filename: "file renamed" };
+
+function markStamp(isIntact, attackKind) {
+  const stampEl = byId("sealStamp");
+  stampEl.classList.toggle("broken", !isIntact);
+  stampEl.firstChild.textContent = isIntact ? "SEALED" : "TAMPERED";
+  byId("stampDetail").textContent = isIntact ? "original" : ATTACK_NAMES[attackKind];
+}
+
+async function launchAttack(attackKind) {
+  try {
+    const tamperReply = await callServer("/api/tamper", { package: vaultState.livePackage, target: attackKind });
+    vaultState.livePackage = tamperReply.package;
+    markStamp(false, attackKind);
+    byId("attackNote").textContent = "Package modified. Now try to open it in step 4.";
+    byId("verdictBox").innerHTML = "";
+  } catch (err) { byId("attackNote").textContent = err.message; }
+}
+
+function restoreOriginal() {
+  vaultState.livePackage = vaultState.pristinePackage;
+  markStamp(true);
+  byId("attackNote").textContent = "Original package restored.";
+  byId("verdictBox").innerHTML = "";
+}
+
+function exportPackage() {
+  const anchor = document.createElement("a");
+  const jsonText = JSON.stringify(vaultState.livePackage, null, 2);
+  anchor.href = URL.createObjectURL(new Blob([jsonText], { type: "application/json" }));
+  anchor.download = (vaultState.livePackage.filename || "evidence") + ".vault.json";
+  anchor.click();
+}
+
+/* ---------- open ---------- */
+async function openPackage() {
+  setBusy("openBtn", true);
+  byId("openNote").textContent = "Verifying the signature, then decrypting...";
+  try {
+    const openReply = await callServer("/api/decrypt", { package: vaultState.livePackage, use_crt: byId("crtToggle").checked });
+    if (!openReply.ok) {
+      byId("verdictBox").innerHTML = `<div class="verdict fail">
+        <h4>Package rejected</h4>
+        <ul><li class="no">${safeText(openReply.error)}</li>
+        <li class="no">Nothing was decrypted or shown to the investigator.</li></ul></div>`;
+    } else {
+      const plainBytes = decodeB64(openReply.data_b64);
+      const digestMatches = openReply.sha256 === vaultState.sourceDigest;
+      let preview;
+      if (vaultState.sourceIsText) {
+        preview = `<pre class="plaintext">${safeText(new TextDecoder().decode(plainBytes))}</pre>`;
+      } else {
+        const blobUrl = URL.createObjectURL(new Blob([plainBytes]));
+        preview = `<p style="margin:12px 0 0"><a href="${blobUrl}" download="${safeText(openReply.filename)}">Download the recovered file: ${safeText(openReply.filename)}</a></p>`;
+      }
+      const methodName = openReply.use_crt ? "CRT" : "ordinary";
+      byId("verdictBox").innerHTML = `<div class="verdict ${digestMatches ? "pass" : "fail"}">
+        <h4>Evidence opened</h4>
+        <ul>
+          <li class="yes">Signature is valid: sent by the journalist and unchanged</li>
+          <li class="yes">Decrypted with the investigator's private key (${methodName}, ${(openReply.seconds * 1000).toFixed(0)} ms)</li>
+          <li class="${digestMatches ? "yes" : "no"}">SHA-256 ${digestMatches ? "matches" : "does not match"} the original <code>${openReply.sha256.slice(0, 32)}...</code></li>
+        </ul>${preview}</div>`;
+    }
+    byId("openNote").textContent = "";
+  } catch (err) { byId("openNote").textContent = err.message; }
+  setBusy("openBtn", false);
+}
+
+/* ---------- wiring ---------- */
+byId("keygenBtn").addEventListener("click", issueKeys);
+byId("benchBtn").addEventListener("click", runBenchmark);
+byId("tabText").addEventListener("click", () => switchEvidenceKind("text"));
+byId("tabFile").addEventListener("click", () => switchEvidenceKind("file"));
+byId("filePicker").addEventListener("change", (evt) => {
+  const pickedFile = evt.target.files[0];
+  byId("fileNote").textContent = pickedFile
+    ? `${pickedFile.name} (${pickedFile.size.toLocaleString()} bytes)` : "No file chosen yet.";
+});
+byId("sealBtn").addEventListener("click", sealEvidence);
+document.querySelectorAll("[data-attack]").forEach((btn) =>
+  btn.addEventListener("click", () => launchAttack(btn.dataset.attack)));
+byId("restoreBtn").addEventListener("click", restoreOriginal);
+byId("exportBtn").addEventListener("click", exportPackage);
+byId("openBtn").addEventListener("click", openPackage);
+
+callServer("/api/keys")
+  .then((keyReply) => showKeyPairs(keyReply, "Key pairs ready"))
+  .catch((err) => { byId("keyNote").textContent = err.message; });
+</script>
+</body>
+</html>

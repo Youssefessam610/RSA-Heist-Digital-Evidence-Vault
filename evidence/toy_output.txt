@@ -1,0 +1,24 @@
+============================================================
+Toy 1 - Common modulus
+============================================================
+n = 3233, e1 = 7, e2 = 11
+The attacker sees: c1 = 1317, c2 = 2811
+gcd(e1, e2) = 1  and  -3*7 + 2*11 = 1
+c1^-3 * c2^2 mod n = 65   (the secret message was 65)
+
+============================================================
+Toy 2 - Small exponent e = 3
+============================================================
+Case A: n = 256027, m = 42, m^3 = 74088 is smaller than n, so c = 74088 = m^3
+        integer cube root of c = 42
+Case B: m = 1000, m^3 = 1000000000 is bigger than every n_i, so one cube root fails
+        c1, c2, c3 = [770, 2488, 5044]
+        CRT gives m^3 exactly, its cube root = 1000
+
+============================================================
+Toy 3 - Wiener (small d)
+============================================================
+Public key: n = 90581, e = 17993.  The attacker does not know d, p, q.
+Wiener's attack finds d = 5, p = 379, q = 239  (check: p*q = 90581)
+
+All three toy attacks succeeded.
